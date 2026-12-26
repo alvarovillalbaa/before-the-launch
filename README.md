@@ -37,6 +37,20 @@ An empty or too-short key leaves access closed. Rotating the key revokes existin
 sessions and queued paid authorizations. This is a single-operator workspace;
 it does not provide separate user accounts or membership permissions.
 
+## Client profiles and history
+
+Open **Clients** at `/clients` to create a named profile with an optional
+description. Link an unassigned project to see its existing and future
+simulation runs in one place. A project can be linked once. The operator
+retains access to all profiles in the workspace. Creating a client profile
+does not invite anyone or grant that client access.
+
+Keep local demos, authenticated hosting, durable Postgres history and private
+originals available. Review the [database rollout and account boundaries](docs/client-profiles.md)
+before using an existing database or onboarding customers.
+
+## Local database
+
 `pnpm setup:local` creates `.env.local`, starts Postgres with Docker Compose, pushes the Drizzle schema, and seeds demo data.
 
 If Docker is not available, point `DATABASE_URL` in `.env.local` at any local Postgres database and run:

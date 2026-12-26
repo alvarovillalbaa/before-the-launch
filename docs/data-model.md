@@ -1,12 +1,15 @@
 # Data Model
 
-Last updated: 2026-10-28
+Last updated: 2026-12-21
 
 The durable entities are implemented in `lib/server/db/schema.ts`.
 
 ## Entities
 
 - `Workspace`: local workspace boundary.
+- `ClientProfile`: a workspace-owned name and description managed by the operator.
+- `ClientProject`: optional project assignment to a client in the same workspace.
+  The [client history](client-profiles.md) follows the project’s existing runs.
 - `ProductProject`: product launch project.
 - `ProductBrief`: versioned launch brief; only one is current.
 - `Source`: uploaded, pasted, or URL-fetched material.

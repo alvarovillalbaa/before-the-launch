@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { FolderKanbanIcon, SettingsIcon, UploadCloudIcon, XIcon } from "lucide-react";
+import { FolderKanbanIcon, SettingsIcon, UploadCloudIcon, UsersIcon, XIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Sidebar,
@@ -20,6 +20,7 @@ import {
 
 const navigation = [
   { href: "/", label: "Projects", icon: FolderKanbanIcon },
+  { href: "/clients", label: "Clients", icon: UsersIcon },
   { href: "/sources", label: "Sources", icon: UploadCloudIcon },
   { href: "/settings", label: "Settings", icon: SettingsIcon },
 ];
