@@ -109,3 +109,5 @@ pnpm db:seed
 ## License
 
 MIT. See [LICENSE](LICENSE).
+
+[References](REFERENCES.md) · [Sources](SOURCES.md) · [Evidence limits](GAPS.md)
