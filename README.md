@@ -1,8 +1,30 @@
-# before-the-launch
+# Before the Launch
 
 <!-- project-family:start -->
 > **Project family:** [Web & Creative Apps](https://github.com/alvarovillalbaa#web-and-creative-apps) · **Area:** Product experiments
 <!-- project-family:end -->
+
+**Find the objection behind a launch review.** Compare three perspectives on a proposed release before rewriting the offer.
+
+[Interactive example](docs/launch/index.html) · [Watch 30 seconds](docs/launch/demo.mp4) · [Five workflows](docs/launch/use-cases.md) · [Contribute](CONTRIBUTING.md) · [License](LICENSE)
+
+[![Before the Launch offline example showing trial pricing](docs/launch/preview.png)](docs/launch/demo.mp4)
+
+### Try the example
+
+Download [index.html](docs/launch/index.html) with **Download raw file** and open it locally. Select **Trial pricing**, then set **Reviewer** to **Buyer**. The buyer asks about renewal while the user asks about time. Save the example as JSON to inspect the inputs and result. The film shows this standalone example. No login, installation or API key is required.
+
+Scripted feedback for practice. No model is called and the exercise does not predict market demand.
+
+### Get started
+
+Install dependencies from the repository with pnpm 10.24.0 via Corepack. Read Local Start before initializing Docker and the development database. The portable exercise needs neither.
+
+```sh
+corepack pnpm install --frozen-lockfile
+```
+
+## Project reference
 
 `before-the-launch` is a local-first perception simulator for product launches.
 It helps teams upload launch context, run configurable market-persona agents, inspect every trace, and turn the result into concrete product, pricing, messaging, and GTM changes.
