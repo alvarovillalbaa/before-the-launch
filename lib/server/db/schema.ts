@@ -1,11 +1,14 @@
 import {
   boolean,
+  foreignKey,
+  index,
   integer,
   jsonb,
   numeric,
   pgTable,
   text,
   timestamp,
+  unique,
   uniqueIndex,
   uuid,
   varchar,
@@ -41,7 +44,41 @@ export const productProjects = pgTable("product_projects", {
   nextRecommendedAction: text("next_recommended_action").default("").notNull(),
   lastRunId: uuid("last_run_id"),
   ...timestamps(),
-});
+}, (table) => [
+  unique("product_projects_workspace_id_unique").on(table.workspaceId, table.id),
+]);
+
+export const clientProfiles = pgTable("client_profiles", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  workspaceId: uuid("workspace_id").references(() => workspaces.id, { onDelete: "cascade" }).notNull(),
+  name: varchar("name", { length: 160 }).notNull(),
+  description: varchar("description", { length: 500 }).default("").notNull(),
+  ...timestamps(),
+}, (table) => [
+  unique("client_profiles_workspace_id_unique").on(table.workspaceId, table.id),
+  uniqueIndex("client_profiles_workspace_name_idx").on(table.workspaceId, table.name),
+]);
+
+// Keep projects unassigned until the operator explicitly links them. A second
+// assignment cannot silently move an existing project's history to another client.
+export const clientProjects = pgTable("client_projects", {
+  projectId: uuid("project_id").primaryKey(),
+  workspaceId: uuid("workspace_id").notNull(),
+  clientId: uuid("client_id").notNull(),
+  linkedAt: timestamp("linked_at", { withTimezone: true }).defaultNow().notNull(),
+}, (table) => [
+  foreignKey({
+    name: "client_projects_project_fk",
+    columns: [table.workspaceId, table.projectId],
+    foreignColumns: [productProjects.workspaceId, productProjects.id],
+  }).onDelete("cascade"),
+  foreignKey({
+    name: "client_projects_client_fk",
+    columns: [table.workspaceId, table.clientId],
+    foreignColumns: [clientProfiles.workspaceId, clientProfiles.id],
+  }).onDelete("cascade"),
+  index("client_projects_client_idx").on(table.workspaceId, table.clientId),
+]);
 
 export const productBriefs = pgTable("product_briefs", {
   id: uuid("id").defaultRandom().primaryKey(),

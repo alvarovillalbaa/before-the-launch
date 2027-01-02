@@ -1,0 +1,78 @@
+name: Client profile upgrade
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/client-profiles.yml'
+      - 'app/clients/**'
+      - 'lib/server/**'
+      - 'docs/proposals/client-profiles.sql'
+      - 'tests/scripts/check-client-profiles.mjs'
+      - 'tests/integration/client-upgrade.sql'
+permissions:
+  contents: read
+jobs:
+  upgrade:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: execution_ci
+          POSTGRES_PASSWORD: disposable_ci_only
+          POSTGRES_DB: before_launch_execution_ci
+        ports: ['54329:5432']
+        options: >-
+          --health-cmd "pg_isready -U execution_ci -d before_launch_execution_ci"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DATABASE_URL: postgres://execution_ci:disposable_ci_only@127.0.0.1:54329/before_launch_execution_ci
+      EXECUTION_CONTROLS_TEST_TARGET: local-disposable
+      SIMULATION_ENGINE: fake
+      NEXT_TELEMETRY_DISABLED: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Install locked tools
+        run: |
+          corepack enable
+          pnpm install --frozen-lockfile --ignore-scripts
+          pnpm exec playwright install --with-deps chromium
+      - name: Rehearse the upgrade from the operator schema
+        run: |
+          git show 16b256e6b6ed8d2dae24e3ba8e95be6a71758d6b:lib/server/db/schema.ts > operator-schema.ts
+          pnpm exec drizzle-kit push --force --dialect=postgresql --schema=./operator-schema.ts --url="$DATABASE_URL"
+          rm operator-schema.ts
+          psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 -f tests/integration/client-upgrade.sql
+          pnpm exec vitest run tests/unit/client-profiles.test.tsx tests/unit/operator-{auth,http}.test.ts
+      - name: Check operator login and client history over loopback HTTPS
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          root=$(mktemp -d "$RUNNER_TEMP/btl-execution-XXXXXXXX")
+          trap 'kill ${proxy:-} ${app:-} 2>/dev/null || true' EXIT
+          mkdir "$root"/{tmp,tls,storage}
+          export TMPDIR="$root/tmp" LOCAL_STORAGE_DIR="$root/storage"
+          node -e 'process.stdout.write(require("node:crypto").randomUUID())' > "$root/owner"
+          export OPERATOR_ACCESS_KEY="$(openssl rand -hex 32)"
+          echo "::add-mask::$OPERATOR_ACCESS_KEY"
+          export EXECUTION_CONTROLS_OPERATOR_KEY="$OPERATOR_ACCESS_KEY"
+          export EXECUTION_CONTROLS_TEST_DATABASE_URL="$DATABASE_URL"
+          pnpm build
+          openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj /CN=127.0.0.1 \
+            -addext subjectAltName=IP:127.0.0.1 -keyout "$root/tls/key.pem" -out "$root/tls/cert.pem"
+          node node_modules/next/dist/bin/next start -H 127.0.0.1 -p 3101 &
+          app=$!
+          node tests/scripts/execution-controls-https-proxy.mjs --root "$root" &
+          proxy=$!
+          curl --cacert "$root/tls/cert.pem" --retry 15 --retry-delay 1 --retry-all-errors \
+            --fail --silent --show-error https://127.0.0.1:3100/login -o /dev/null
+          pnpm exec playwright test -c tests/execution-controls.playwright.config.ts \
+            --grep 'desktop operator login' --reporter=list
+          node tests/scripts/check-client-profiles.mjs
