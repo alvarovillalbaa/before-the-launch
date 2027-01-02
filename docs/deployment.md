@@ -2,12 +2,24 @@
 
 ## Vercel
 
-Deploy as a Next.js App Router application.
+Deploy as a Next.js App Router application. When `VERCEL_ENV=production`,
+Next configuration rejects missing or invalid settings before the application
+can replace a working deployment. Keep Vercel system variables enabled. A
+local or preview build does not qualify a production deployment.
 
 Required production environment variables:
 
-- `DATABASE_URL`
+- `DATABASE_URL` for the intended Postgres database
 - `OPERATOR_ACCESS_KEY`: a private random 32-byte access key in encrypted server configuration. The owner uses it at `/login`; keep it out of client variables, source, logs and build receipts. Missing configuration fails closed.
+- `SOURCE_STORAGE_DRIVER=blob` plus a private store with `BLOB_READ_WRITE_TOKEN`
+  or `BLOB_STORE_ID` and Vercel OIDC, as described below
+
+Run `node --test tests/unit/production-config.node.mjs` with Node 24 to check
+the configuration rules using synthetic settings. This check uses no network.
+Before rollout, verify login, logout, a database read and private upload/read
+on an isolated staging deployment. A valid configuration alone cannot verify
+database connectivity, store privacy or permissions. Rebuild with the correct
+production environment instead of promoting an unverified preview.
 
 Optional:
 
@@ -15,18 +27,14 @@ Optional:
 - `AI_GATEWAY_MODEL`
 - `SIMULATION_ENGINE`
 - `MAX_UPLOAD_BYTES`
-- `MAX_URL_FETCH_BYTES`
+- `MAX_URL_BYTES`
 
 ## Database
 
-Use a managed Postgres database. Run:
-
-```bash
-pnpm db:push
-pnpm db:seed
-```
-
-For production, replace seed data with a migration-backed process before onboarding real users.
+Use managed Postgres. Reserve `pnpm db:push` and `pnpm db:seed` for disposable
+development databases. Back up existing data, rehearse a restore and review
+the migration against the exact deployed schema before applying changes.
+Keep the previous deployment available for rollback.
 
 ## Workflows
 
