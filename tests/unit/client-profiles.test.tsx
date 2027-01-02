@@ -2,7 +2,7 @@
 import { load } from "cheerio";
 import { renderToStaticMarkup } from "react-dom/server";
 import type { ReactNode } from "react";
-import { beforeEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import ClientsPage from "@/app/clients/page";
 import { createClientAction, linkProjectAction } from "@/app/clients/actions";
 
@@ -30,6 +30,27 @@ beforeEach(() => {
   vi.resetAllMocks();
   harness.page.mockResolvedValue(actor);
   harness.action.mockResolvedValue(actor);
+});
+
+afterEach(() => { vi.unstubAllEnvs(); });
+
+it.each([undefined, "true", "v2"])("keeps the production directory closed before the v1 migration (%s)", async marker => {
+  vi.stubEnv("VERCEL_ENV", "production");
+  vi.stubEnv("CLIENT_PROFILES_SCHEMA", marker);
+  await expect(ClientsPage({ searchParams: Promise.resolve({}) })).rejects.toThrow("not found");
+  await expect(createClientAction(new FormData())).rejects.toThrow("not found");
+  await expect(linkProjectAction(new FormData())).rejects.toThrow("not found");
+  expect(harness.page).toHaveBeenCalledOnce();
+  expect(harness.action).toHaveBeenCalledTimes(2);
+  for (const call of [harness.create, harness.directory, harness.link, harness.invalidate]) expect(call).not.toHaveBeenCalled();
+});
+
+it("allows an authenticated production read after the schema is enabled", async () => {
+  vi.stubEnv("VERCEL_ENV", "production");
+  vi.stubEnv("CLIENT_PROFILES_SCHEMA", "v1");
+  harness.directory.mockResolvedValue({ clients: [], selected: null, projects: [], runs: [] });
+  await ClientsPage({ searchParams: Promise.resolve({}) });
+  expect(harness.directory).toHaveBeenCalledWith(actor, undefined);
 });
 
 it("checks the session before reading profiles or accepting either write", async () => {

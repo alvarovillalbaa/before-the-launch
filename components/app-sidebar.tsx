@@ -25,7 +25,7 @@ const navigation = [
   { href: "/settings", label: "Settings", icon: SettingsIcon },
 ];
 
-export function AppSidebar() {
+export function AppSidebar({ showClients = false }: { showClients?: boolean }) {
   const pathname = usePathname();
   const { isMobile, setOpenMobile } = useSidebar();
   const closeMobile = () => { if (isMobile) setOpenMobile(false); };
@@ -49,6 +49,7 @@ export function AppSidebar() {
             <SidebarGroupContent>
               <SidebarMenu>
                 {navigation.map((item) => {
+                  if (item.href === "/clients" && !showClients) return null;
                   const active = item.href === "/"
                     ? pathname === "/" || pathname.startsWith("/projects") || pathname.startsWith("/runs") || pathname === "/new-simulation"
                     : pathname === item.href || pathname.startsWith(`${item.href}/`);

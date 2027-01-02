@@ -47,7 +47,9 @@ does not invite anyone or grant that client access.
 
 Keep local demos, authenticated hosting, durable Postgres history and private
 originals available. Review the [database rollout and account boundaries](docs/client-profiles.md)
-before using an existing database or onboarding customers.
+before using an existing database or onboarding customers. On Vercel
+production, keep `CLIENT_PROFILES_SCHEMA` unset until the ordered SQL upgrade
+is verified. Set it to `v1` and redeploy to enable the Clients directory.
 
 ## Local database
 

@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { Textarea } from "@/components/ui/textarea";
 import { isDatabaseUnavailableError } from "@/lib/server/db/errors";
+import { clientProfilesEnabled } from "@/lib/server/config/client-profiles";
 import { requireOperatorPage } from "@/lib/server/security/operator-request";
 import { getClientDirectory } from "@/lib/server/services/client-service";
 import { createClientAction, linkProjectAction } from "./actions";
@@ -18,6 +19,7 @@ type Props = { searchParams: Promise<{ client?: string | string[]; error?: strin
 
 export default async function ClientsPage({ searchParams }: Props) {
   const actor = await requireOperatorPage();
+  if (!clientProfilesEnabled()) notFound();
   const { client, error } = await searchParams;
   if (Array.isArray(client)) notFound();
   let directory;

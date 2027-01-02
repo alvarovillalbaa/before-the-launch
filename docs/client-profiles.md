@@ -30,6 +30,12 @@ accounts, invitations and tenant isolation remain outstanding.
 
 ## Database rollout
 
+On Vercel production, leave `CLIENT_PROFILES_SCHEMA` unset for the first
+deployment. The operator workspace stays usable while the Clients link is
+hidden. The page and both server actions check operator access and return
+404 before touching client data. Local and preview instances use the new
+schema immediately. Give them separate, disposable databases.
+
 1. Review the [additive SQL proposal](proposals/client-profiles.sql) against
    a disposable copy of the exact PR #1 database. It assumes the public schema
    with the existing projects and workspace tables. Confirm access grants and
@@ -45,10 +51,14 @@ accounts, invitations and tenant isolation remain outstanding.
    and after linking, and direct rejection of cross-workspace links.
    Check the empty state, signed-out access, a stale submission and mobile
    navigation. Re-run the production build and the operator access suite.
-4. Only after review, back up the target, verify restoration and migration
-   permissions, then release the schema before enabling the new route.
-   Roll back the application first if needed. Retain the additive tables and
-   associations until the owner has reconciled any new records.
+4. Back up the target, verify a restore and check migration permissions.
+   Apply the reviewed SQL once, then verify both tables, constraints and
+   an operator read before enabling the route.
+5. Set the server variable `CLIENT_PROFILES_SCHEMA=v1` for that Vercel
+   production database and redeploy. Verify the directory and prior history.
+   The marker records the operator's confirmation and cannot inspect the
+   database. Remove it and redeploy to disable client access. Retain the
+   additive tables and associations until any new records are reconciled.
 
 ## Before separate accounts
 
